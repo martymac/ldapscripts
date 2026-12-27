@@ -202,6 +202,21 @@ _ldapsearch () {
   fi
 }
 
+# Runs an LDAP command, logs its error output to $LOGFILE and, if the command
+# has failed, also shows it to the user (STDERR)
+# Input : command to run ($@), data for the command (stdin)
+# Output : nothing, returns exit code of the command
+_ldaprun () {
+  _LDAPERR=$("$@" 2>&1 1>/dev/null)
+  _LDAPRET=$?
+  if [ -n "$_LDAPERR" ]
+  then
+    printf '%s\n' "$_LDAPERR" >>"$LOGFILE"
+    [ $_LDAPRET -ne 0 ] && printf '%s\n' "$_LDAPERR" 1>&2
+  fi
+  return $_LDAPRET
+}
+
 # Adds an entry to the LDAP directory
 # Input : LDIF - entry to add (stdin), optional '-c' (continue mode) option ($1)
 # Output : nothing
@@ -221,12 +236,12 @@ _ldapadd () {
 
   if [ -n "$SASLAUTH" ]
   then
-    $LDAPADDBIN $LDAPBINOPTS $_OPTIONS -Y "$SASLAUTH" -H "$SERVER" 2>>"$LOGFILE" 1>/dev/null
+    _ldaprun $LDAPADDBIN $LDAPBINOPTS $_OPTIONS -Y "$SASLAUTH" -H "$SERVER"
   elif [ -n "$BINDPWDFILE" ]
   then
-    $LDAPADDBIN $LDAPBINOPTS $_OPTIONS -y "$BINDPWDFILE" -D "$BINDDN" -xH "$SERVER" 2>>"$LOGFILE" 1>/dev/null
+    _ldaprun $LDAPADDBIN $LDAPBINOPTS $_OPTIONS -y "$BINDPWDFILE" -D "$BINDDN" -xH "$SERVER"
   else
-    $LDAPADDBIN $LDAPBINOPTS $_OPTIONS -w "$BINDPWD" -D "$BINDDN" -xH "$SERVER" 2>>"$LOGFILE" 1>/dev/null
+    _ldaprun $LDAPADDBIN $LDAPBINOPTS $_OPTIONS -w "$BINDPWD" -D "$BINDDN" -xH "$SERVER"
   fi
 }
 
@@ -249,12 +264,12 @@ _ldapmodify () {
 
   if [ -n "$SASLAUTH" ]
   then
-    $LDAPMODIFYBIN $LDAPBINOPTS $_OPTIONS -Y "$SASLAUTH" -H "$SERVER" 2>>"$LOGFILE" 1>/dev/null
+    _ldaprun $LDAPMODIFYBIN $LDAPBINOPTS $_OPTIONS -Y "$SASLAUTH" -H "$SERVER"
   elif [ -n "$BINDPWDFILE" ]
   then
-    $LDAPMODIFYBIN $LDAPBINOPTS $_OPTIONS -y "$BINDPWDFILE" -D "$BINDDN" -xH "$SERVER" 2>>"$LOGFILE" 1>/dev/null
+    _ldaprun $LDAPMODIFYBIN $LDAPBINOPTS $_OPTIONS -y "$BINDPWDFILE" -D "$BINDDN" -xH "$SERVER"
   else
-    $LDAPMODIFYBIN $LDAPBINOPTS $_OPTIONS -w "$BINDPWD" -D "$BINDDN" -xH "$SERVER" 2>>"$LOGFILE" 1>/dev/null
+    _ldaprun $LDAPMODIFYBIN $LDAPBINOPTS $_OPTIONS -w "$BINDPWD" -D "$BINDDN" -xH "$SERVER"
   fi
 }
 
@@ -268,12 +283,12 @@ _ldaprename () {
   else
     if [ -n "$SASLAUTH" ]
     then
-      $LDAPMODRDNBIN $LDAPBINOPTS -Y "$SASLAUTH" -H "$SERVER" -r "$1" "$2" 2>>"$LOGFILE" 1>/dev/null
+      _ldaprun $LDAPMODRDNBIN $LDAPBINOPTS -Y "$SASLAUTH" -H "$SERVER" -r "$1" "$2"
     elif [ -n "$BINDPWDFILE" ]
     then
-      $LDAPMODRDNBIN $LDAPBINOPTS -y "$BINDPWDFILE" -D "$BINDDN" -xH "$SERVER" -r "$1" "$2" 2>>"$LOGFILE" 1>/dev/null
+      _ldaprun $LDAPMODRDNBIN $LDAPBINOPTS -y "$BINDPWDFILE" -D "$BINDDN" -xH "$SERVER" -r "$1" "$2"
     else
-      $LDAPMODRDNBIN $LDAPBINOPTS -w "$BINDPWD" -D "$BINDDN" -xH "$SERVER" -r "$1" "$2" 2>>"$LOGFILE" 1>/dev/null
+      _ldaprun $LDAPMODRDNBIN $LDAPBINOPTS -w "$BINDPWD" -D "$BINDDN" -xH "$SERVER" -r "$1" "$2"
     fi
   fi
 }
@@ -285,12 +300,12 @@ _ldapdelete () {
   [ -z "$1" ] && end_die "_ldapdelete : missing argument"
   if [ -n "$SASLAUTH" ]
   then
-    $LDAPDELETEBIN $LDAPBINOPTS -Y "$SASLAUTH" -H "$SERVER" -r "$1" 2>>"$LOGFILE" 1>/dev/null
+    _ldaprun $LDAPDELETEBIN $LDAPBINOPTS -Y "$SASLAUTH" -H "$SERVER" -r "$1"
   elif [ -n "$BINDPWDFILE" ]
   then
-    $LDAPDELETEBIN $LDAPBINOPTS -y "$BINDPWDFILE" -D "$BINDDN" -xH "$SERVER" -r "$1" 2>>"$LOGFILE" 1>/dev/null
+    _ldaprun $LDAPDELETEBIN $LDAPBINOPTS -y "$BINDPWDFILE" -D "$BINDDN" -xH "$SERVER" -r "$1"
   else
-    $LDAPDELETEBIN $LDAPBINOPTS -w "$BINDPWD" -D "$BINDDN" -xH "$SERVER" -r "$1" 2>>"$LOGFILE" 1>/dev/null
+    _ldaprun $LDAPDELETEBIN $LDAPBINOPTS -w "$BINDPWD" -D "$BINDDN" -xH "$SERVER" -r "$1"
   fi
 }
 
@@ -711,9 +726,9 @@ _changepassword () {
       # Change password
       if [ -n "$SASLAUTH" ]
       then
-        $LDAPPASSWDBIN $LDAPBINOPTS -Y "$SASLAUTH" -H "$SERVER" -T "$_TMPFILE" "$2" 2>>"$LOGFILE" 1>/dev/null
+        _ldaprun $LDAPPASSWDBIN $LDAPBINOPTS -Y "$SASLAUTH" -H "$SERVER" -T "$_TMPFILE" "$2"
       else # [ -n "$BINDPWDFILE" ]
-        $LDAPPASSWDBIN $LDAPBINOPTS -y "$BINDPWDFILE" -D "$BINDDN" -xH "$SERVER" -T "$_TMPFILE" "$2" 2>>"$LOGFILE" 1>/dev/null
+        _ldaprun $LDAPPASSWDBIN $LDAPBINOPTS -y "$BINDPWDFILE" -D "$BINDDN" -xH "$SERVER" -T "$_TMPFILE" "$2"
       fi
       _RESULT=$?
       # Release temp file
@@ -722,7 +737,7 @@ _changepassword () {
       return $_RESULT
     else
       ## Change password in the unsecure, old-fashioned way
-      $LDAPPASSWDBIN $LDAPBINOPTS -w "$BINDPWD" -D "$BINDDN" -xH "$SERVER" -s "$1" "$2" 2>>"$LOGFILE" 1>/dev/null
+      _ldaprun $LDAPPASSWDBIN $LDAPBINOPTS -w "$BINDPWD" -D "$BINDDN" -xH "$SERVER" -s "$1" "$2"
     fi
   fi
 }
