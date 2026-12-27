@@ -37,7 +37,7 @@ _GROUP="$1"
 if [ -z "$2" ] # No argument, we must find a correct GID
 then
   _GID=$(_findnextgid)
-  [ -z "_GID" ] && end_die "Cannot guess next free group id"
+  [ -z "$_GID" ] && end_die "Cannot guess next free group id"
 else
   _GID="$2"
 fi
