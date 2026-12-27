@@ -47,7 +47,7 @@ else
 fi
 
 # Compute homedir
-_HOMEDIR=$(echo "$UHOMES" | sed "s|%u|$_USER|g")
+_HOMEDIR=$(echo "$UHOMES" | sed "s|%u|$(_sedescape "$_USER")|g")
 
 # Use template if necessary
 if [ -n "$UTEMPLATE" ] && [ -r "$UTEMPLATE" ]
