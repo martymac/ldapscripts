@@ -69,6 +69,18 @@ is_integer () {
   echo "$1" | grep -qE '^[0-9]+$'
 }
 
+# Tests a numeric uid/gid and tells if it must never be allocated :
+# 65534 is nobody/nogroup, 65535 and 4294967295 are (uid_t)-1 for 16 and 32-bit
+# ids, 4294967294 is nobody for some NFS implementations
+# Input : id to test ($1)
+# Output : true or false
+is_reserved_id () {
+  case "$1" in
+    65534|65535|4294967294|4294967295) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
 # Tests a string (a command name) and tells if it is built-in (true) or external (false)
 # Input : string to test ($1)
 # Output : true or false
@@ -547,13 +559,23 @@ _uidtodn () {
 
 ### LDAP advanced functions
 
+# Filters out reserved ids (see is_reserved_id())
+# Input : list of ids, one per line (stdin)
+# Output : the same list without reserved ids (stdout)
+_dropreservedids () {
+  while read -r _ID
+  do
+    is_reserved_id "$_ID" || echo "$_ID"
+  done
+}
+
 # Finds the next useable group ID
 # Input : nothing
 # Output : the first free ID found starting from $GIDSTART (stdout)
 _findnextgid () {
   # As we are looking for the last gidNumber of all group entry types and using RFC 2307bis,
   # looking for posixGroup objectClasses is sufficient (looking for more specific $GCLASS may miss posixGroup-only entries).
-  _NEXTGID=$(_ldapsearch "$GSUFFIX,$SUFFIX" '(objectClass=posixGroup)' gidNumber | grep "gidNumber: " | sed "s|gidNumber: ||" | uniq | sort -n | tail -n 1)
+  _NEXTGID=$(_ldapsearch "$GSUFFIX,$SUFFIX" '(objectClass=posixGroup)' gidNumber | grep "gidNumber: " | sed "s|gidNumber: ||" | _dropreservedids | sort -n | tail -n 1)
   if [ -z "$_NEXTGID" ] || [ "$_NEXTGID" -lt "$GIDSTART" ]
   then
     _NEXTGID="$GIDSTART"
@@ -563,7 +585,7 @@ _findnextgid () {
 
   # Is this ID free ?
   _TMPGID=$(_gidtogroup "$_NEXTGID")
-  while [ -n "$_TMPGID" ]
+  while [ -n "$_TMPGID" ] || is_reserved_id "$_NEXTGID"
   do
     _NEXTGID=$(($_NEXTGID + 1))
     _TMPGID=$(_gidtogroup "$_NEXTGID")
@@ -580,7 +602,7 @@ _findnextgid () {
 _findnextmid () {
   # Note : adding a more specific filter such as '(uid=*$)' may miss non-machine (but POSIX)
   # entries here and while we are not interested in them, we still want to avoid ID conflicts
-  _NEXTMID=$(_ldapsearch "$MSUFFIX,$SUFFIX" '(objectClass=posixAccount)' uidNumber | grep "uidNumber: " | sed "s|uidNumber: ||" | uniq | sort -n | tail -n 1)
+  _NEXTMID=$(_ldapsearch "$MSUFFIX,$SUFFIX" '(objectClass=posixAccount)' uidNumber | grep "uidNumber: " | sed "s|uidNumber: ||" | _dropreservedids | sort -n | tail -n 1)
   if [ -z "$_NEXTMID" ] || [ "$_NEXTMID" -lt "$MIDSTART" ]
   then
     _NEXTMID="$MIDSTART"
@@ -590,7 +612,7 @@ _findnextmid () {
 
   # Is this ID free ?
   _TMPMID=$(_uidtouser "$_NEXTMID")
-  while [ -n "$_TMPMID" ]
+  while [ -n "$_TMPMID" ] || is_reserved_id "$_NEXTMID"
   do
     _NEXTMID=$(($_NEXTMID + 1))
     _TMPMID=$(_uidtouser "$_NEXTMID")
@@ -605,7 +627,7 @@ _findnextmid () {
 # Input : nothing
 # Output : the first free ID found starting from $UIDSTART (stdout)
 _findnextuid () {
-  _NEXTUID=$(_ldapsearch "$USUFFIX,$SUFFIX" '(objectClass=posixAccount)' uidNumber | grep "uidNumber: " | sed "s|uidNumber: ||" | uniq | sort -n | tail -n 1)
+  _NEXTUID=$(_ldapsearch "$USUFFIX,$SUFFIX" '(objectClass=posixAccount)' uidNumber | grep "uidNumber: " | sed "s|uidNumber: ||" | _dropreservedids | sort -n | tail -n 1)
   if [ -z "$_NEXTUID" ] || [ "$_NEXTUID" -lt "$UIDSTART" ]
   then
     _NEXTUID="$UIDSTART"
@@ -615,7 +637,7 @@ _findnextuid () {
 
   # Is this ID free ?
   _TMPUID=$(_uidtouser "$_NEXTUID")
-  while [ -n "$_TMPUID" ]
+  while [ -n "$_TMPUID" ] || is_reserved_id "$_NEXTUID"
   do
     _NEXTUID=$(($_NEXTUID + 1))
     _TMPUID=$(_uidtouser "$_NEXTUID")
