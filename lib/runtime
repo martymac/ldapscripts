@@ -819,7 +819,15 @@ then
   PASSWORDFILE=${PASSWORDFILE:-"/var/log/ldapscripts_passwd.log"}
   if [ ! -w "$PASSWORDFILE" ]
   then
+    _TMPMASK=$(umask)
+    umask 0077
     touch "$PASSWORDFILE" 2>/dev/null || end_die "Unable to create password log file $PASSWORDFILE, exiting..."
+    umask "$_TMPMASK"
+  fi
+  # The file may already exist with unsafe permissions
+  if [ -f "$PASSWORDFILE" ]
+  then
+    chmod o-rwx "$PASSWORDFILE" 2>/dev/null || warn_log "Warning : unable to restrict access to password log file $PASSWORDFILE"
   fi
 fi
 
