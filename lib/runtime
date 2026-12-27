@@ -463,7 +463,7 @@ _b64decode () {
 _grouptogid () {
   [ -z "$1" ] && end_die "_grouptogid : missing argument"
   # Try local resolution
-  _TMPGID=$(eval $GETENTGRCMD "$1" 2>/dev/null | head -n 1 | cut -d ":" -f 3)
+  _TMPGID=$(eval $GETENTGRCMD '"$1"' 2>/dev/null | head -n 1 | cut -d ":" -f 3)
   if [ -z "$_TMPGID" ]
   then
     # Try asking LDAP
@@ -481,7 +481,7 @@ _grouptogid () {
 _gidtogroup () {
   [ -z "$1" ] && end_die "_gidtogroup : missing argument"
   # Try local resolution
-  _TMPGID=$(eval $GETENTGRCMD "$1" 2>/dev/null | head -n 1 | cut -d ":" -f 1)
+  _TMPGID=$(eval $GETENTGRCMD '"$1"' 2>/dev/null | head -n 1 | cut -d ":" -f 1)
   if [ -z "$_TMPGID" ]
   then
     # Try asking LDAP
@@ -499,7 +499,7 @@ _gidtogroup () {
 _usertouid () {
   [ -z "$1" ] && end_die "_usertouid : missing argument"
   # Try local resolution
-  _TMPUID=$(eval $GETENTPWCMD "$1" 2>/dev/null | head -n 1 | cut -d ":" -f 3)
+  _TMPUID=$(eval $GETENTPWCMD '"$1"' 2>/dev/null | head -n 1 | cut -d ":" -f 3)
   if [ -z "$_TMPUID" ]
   then
     # Try asking LDAP
@@ -515,7 +515,7 @@ _usertouid () {
 _uidtouser () {
   [ -z "$1" ] && end_die "_uidtouser : missing argument"
   # Try local resolution
-  _TMPUID=$(eval $GETENTPWCMD "$1" 2>/dev/null | head -n 1 | cut -d ":" -f 1)
+  _TMPUID=$(eval $GETENTPWCMD '"$1"' 2>/dev/null | head -n 1 | cut -d ":" -f 1)
   if [ -z "$_TMPUID" ]
   then
     # Try asking LDAP
