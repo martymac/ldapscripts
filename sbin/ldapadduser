@@ -41,7 +41,7 @@ _GID=$(_grouptogid "$2")
 if [ -z "$3" ] # No argument, we must find a correct UID
 then
   _UID=$(_findnextuid)
-  [ -z "_UID" ] && end_die "Cannot guess next free user id"
+  [ -z "$_UID" ] && end_die "Cannot guess next free user id"
 else
   _UID="$3"
 fi

@@ -41,7 +41,7 @@ _GID=$(_grouptogid "$2")
 if [ -z "$3" ] # No argument, we must find a correct UID
 then
   _UID=$(_findnextmid)
-  [ -z "_UID" ] && end_die "Cannot guess next free machine id"
+  [ -z "$_UID" ] && end_die "Cannot guess next free machine id"
 else
   _UID="$3"
 fi
